@@ -983,7 +983,10 @@ export class PJLinkPlus extends NetworkProjector {
                 break;
             case CMD_ERST:
 				const errorNames = ['Fan', 'Lamp', 'Temperature', 'CoverOpen', 'Filter', 'Other'];
-				this._errorStatus = reply;
+				if (this._errorStatus != reply) {
+					this._errorStatus = reply;
+					this.changed('errorStatus');
+				}
                 if (reply.length == 6) {
 					const list = [0, 0, 0, 0, 0, 0];
 					let warning = false;
@@ -1010,7 +1013,11 @@ export class PJLinkPlus extends NetworkProjector {
                 this._hasLamps = true;
 				const lampNames = ['One', 'Two', 'Three', 'Four'];
 				const lampData = reply.split(' ');
-				this._lampCount = lampData.length / 2;
+				const newLampCount = lampData.length / 2;
+				if (this._lampCount != newLampCount) {
+					this._lampCount = newLampCount;
+					this.changed('lampCount');
+				}
                 for (let i = 0; i < this._lampCount; i++) {
 					const newHours = parseInt(lampData[i * 2]);
 					const newActive = parseInt(lampData[i * 2 + 1]) == 1;
