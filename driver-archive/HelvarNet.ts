@@ -2,17 +2,39 @@
 	control devices individually or multiple devices comma separated. Used in Hultsfreds bibliotek.
 
 	Created by: Jonas Hjalmarsson, 2019, https://jonashjalmarsson.se
+
+
+	Version history:
+	1.0   Initial release.
+	1.0.1 Fixed "TooLongFrameException: frame length exceeds 256". HelvarNet messages
+	      end with '#', not CR/LF, so incoming data was never split into frames. Now sets
+	      '#' as receive framing and a larger max line length (before autoConnect), and
+	      subscribes to incoming text so router error replies ('!...') get logged.
+		  Mattias Andersson, 2026, pixilab.se
  */
 
-import { NetworkTCP } from "../system/Network";
-import { Driver } from "../system_lib/Driver";
-import { callable, property, driver, parameter } from "../system_lib/Metadata";
+import { NetworkTCP } from "system/Network";
+import { Driver } from "system_lib/Driver";
+import { callable, property, driver, parameter } from "system_lib/Metadata";
 
 @driver('NetworkTCP', { port: 50000 })
 export class HelvarNet extends Driver<NetworkTCP> {
 
 	public constructor(private socket: NetworkTCP) {
 		super(socket);
+
+		/*	HelvarNet messages are terminated by '#', not by CR/LF. Framing and max line
+			length must be set BEFORE autoConnect to take effect.
+		 */
+		socket.setReceiveFraming('#');
+		socket.setMaxLineLength(1024);
+
+		socket.subscribe('textReceived', (sender, message) => {
+			// Replies/errors from the router. Errors start with '!'.
+			if (message.text.charAt(0) === '!')
+				console.warn("HelvarNet error", message.text);
+		});
+
 		socket.autoConnect();
 	}
 

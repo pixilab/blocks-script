@@ -13,13 +13,19 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.HelvarNet = void 0;
-const Driver_1 = require("../system_lib/Driver");
-const Metadata_1 = require("../system_lib/Metadata");
+const Driver_1 = require("system_lib/Driver");
+const Metadata_1 = require("system_lib/Metadata");
 let HelvarNet = class HelvarNet extends Driver_1.Driver {
     socket;
     constructor(socket) {
         super(socket);
         this.socket = socket;
+        socket.setReceiveFraming('#');
+        socket.setMaxLineLength(1024);
+        socket.subscribe('textReceived', (sender, message) => {
+            if (message.text.charAt(0) === '!')
+                console.warn("HelvarNet error", message.text);
+        });
         socket.autoConnect();
     }
     recallScene(group, scene, block, fadeTime) {

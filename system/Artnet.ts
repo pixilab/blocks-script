@@ -38,11 +38,20 @@ export interface Recording {
 	// Current playback time position
 	readonly time: TimeFlow;
 
+	// Start playback, optionally to another universe than the one recorded
+	startPlayback(univNum?: number): void;
+
 	// Start playback synchronized to propPath, which must be a TimeFlow
 	startSync(propPath: string, timeOffset?: number): void;
 
 	// Terminate synchronized platback
 	stopSync(): void;
+
+	// Start recording. Pass "true" to silence Block's own Artnet to this universe while recording
+	startRecording(muteBlocksDataToUniverse: boolean): void;
+
+	// Stop recording in progress
+	stopRecording(): void;
 }
 
 /**

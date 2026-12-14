@@ -2,3 +2,4 @@
 blocks-script.iml
 system/*.js
 node_modules
+/tsconfig.tsbuildinfo
