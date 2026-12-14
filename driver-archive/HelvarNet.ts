@@ -2,7 +2,7 @@
 	control devices individually or multiple devices comma separated. Used in Hultsfreds bibliotek.
 
 	Created by: Jonas Hjalmarsson, 2019, https://jonashjalmarsson.se
-
+	
 
 	Version history:
 	1.0   Initial release.
@@ -10,7 +10,10 @@
 	      end with '#', not CR/LF, so incoming data was never split into frames. Now sets
 	      '#' as receive framing and a larger max line length (before autoConnect), and
 	      subscribes to incoming text so router error replies ('!...') get logged.
-		  Mattias Andersson, 2026, pixilab.se
+		  Mattias Andersson, 2026,  pixilab.se
+	1.0.2 Command acks with error code 0 are no longer logged; devices auto-ack every
+	      command even without A:1. Only '!' replies with a non-zero error code are logged.
+		  Thanks to Mika Raunio for testing and reporting this issue.
  */
 
 import { NetworkTCP } from "system/Network";
@@ -23,16 +26,21 @@ export class HelvarNet extends Driver<NetworkTCP> {
 	public constructor(private socket: NetworkTCP) {
 		super(socket);
 
-		/*	HelvarNet messages are terminated by '#', not by CR/LF. Framing and max line
-			length must be set BEFORE autoConnect to take effect.
-		 */
+		// HelvarNet messages are terminated by '#', not by CR/LF. Framing and max line
+		// length must be set BEFORE autoConnect to take effect.
 		socket.setReceiveFraming('#');
 		socket.setMaxLineLength(1024);
 
 		socket.subscribe('textReceived', (sender, message) => {
-			// Replies/errors from the router. Errors start with '!'.
-			if (message.text.charAt(0) === '!')
-				console.warn("HelvarNet error", message.text);
+			// Command acks and errors both start with '!' and end with "=<code>"
+			// ('#' framing is stripped). Code 0 is "Success": ignore those acks.
+			const text = message.text;
+			if (text.charAt(0) !== '!')
+				return;
+			const eq = text.lastIndexOf('=');
+			const code = eq >= 0 ? parseInt(text.substring(eq + 1), 10) : NaN;
+			if (code !== 0)
+				console.warn("HelvarNet error reply, code " + code + ": " + text);
 		});
 
 		socket.autoConnect();

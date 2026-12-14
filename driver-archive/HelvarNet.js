@@ -23,8 +23,13 @@ let HelvarNet = class HelvarNet extends Driver_1.Driver {
         socket.setReceiveFraming('#');
         socket.setMaxLineLength(1024);
         socket.subscribe('textReceived', (sender, message) => {
-            if (message.text.charAt(0) === '!')
-                console.warn("HelvarNet error", message.text);
+            const text = message.text;
+            if (text.charAt(0) !== '!')
+                return;
+            const eq = text.lastIndexOf('=');
+            const code = eq >= 0 ? parseInt(text.substring(eq + 1), 10) : NaN;
+            if (code !== 0)
+                console.warn("HelvarNet error reply, code " + code + ": " + text);
         });
         socket.autoConnect();
     }
